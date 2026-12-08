@@ -230,5 +230,3 @@ a compiler or run against a testbench. Testbenches are the next step.
 ## License
 
 Not yet specified.
-
-thankyou...

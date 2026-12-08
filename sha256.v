@@ -1,29 +1,11 @@
-//======================================================================
-//  SHA-256 Hardware Accelerator
-//  ----------------------------
-//  Byte-serial input, on-the-fly padding, double-buffered block feed,
-//  iterative 64-round compression core.
-//
-//  Module hierarchy
-//    sha256_top      input FSM, length capture, padding arithmetic,
-//                    block forming, two 512-bit buffers   (1 always block)
-//      main          message schedule + 64 compression rounds
-//        sigma       small sigma0 / sigma1
-//        T1          h + Sigma1(e) + Ch(e,f,g) + K + W
-//        T2          Sigma0(a) + Maj(a,b,c)
-//        sha256_k_rom  64 round constants
-//
-//  See README.md for the input protocol and timing.
-//======================================================================
-
 `timescale 1ns/1ps
 module sha256_top(
     input  wire         clk,
     input  wire         rst,
-    input  wire         start,
+    input  wire         start,  
     input  wire [7:0]   data_in,
-    output wire         ready,     
-    output reg          done,      
+    output reg          done, 
+    output wire         ready,
     output reg  [255:0] out
 );
 
@@ -37,6 +19,7 @@ module sha256_top(
                WAIT_LAST = 3'd7;   
 
     reg [2:0] state;
+
 
 
     reg [63:0] msg_len;            
@@ -78,9 +61,8 @@ module sha256_top(
     );
 
 
-    assign ready = (state == READ_LEN) ||
-                   ((state == FILL_DATA) && fill_free);
-
+	assign ready = (state == READ_LEN) ||
+               ((state == FILL_DATA) && fill_free);
 
     reg       take;                
     reg [7:0] nxt_byte;            
@@ -157,7 +139,7 @@ module sha256_top(
                     end
                 end
 
-                // 8 big-endian length bytes, MSB first
+                
                 READ_LEN: begin
                     msg_len <= len_next;
 
@@ -170,7 +152,7 @@ module sha256_top(
                     end
                 end
 
-                // all padding arithmetic, once
+                
                 CALC: begin
                     bytes_left <= msg_len;
                     N          <= (msg_len + 64'd72) >> 6;
@@ -182,7 +164,7 @@ module sha256_top(
                     state <= (msg_len == 64'd0) ? FILL_MARK : FILL_DATA;
                 end
 
-                // the message itself
+                
                 FILL_DATA: begin
                     if (take) begin
                         bytes_left <= bytes_left - 64'd1;
@@ -192,13 +174,13 @@ module sha256_top(
                     end
                 end
 
-                // the single 0x80 byte
+                
                 FILL_MARK: begin
                     if (take)
                         state <= (zeros_left == 7'd0) ? FILL_LEN : FILL_ZERO;
                 end
 
-                // zero padding, may run across a block boundary
+                
                 FILL_ZERO: begin
                     if (take) begin
                         zeros_left <= zeros_left - 7'd1;
